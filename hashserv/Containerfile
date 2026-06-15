@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+#
+# bb-hashserv bitbake Hash Equivalence Server.
+# bitbake-hashserv already serves in the foreground and is fully env-configurable.
+# We bind to a plain TCP port (:8686), which does NOT require the `websockets`
+# package — that is only needed for ws:// binds. Clients use BB_HASHSERVE="host:8686".
+
+ARG BITBAKE_REF=2.18
+ARG PYTHON_VERSION=3.13
+
+# ---- Stage 1: fetch + trim bitbake -----------------------------------------
+FROM alpine:3.21 AS fetch
+ARG BITBAKE_REF
+RUN apk add --no-cache git
+RUN git clone --depth 1 --branch "${BITBAKE_REF}" \
+        https://github.com/openembedded/bitbake /src
+# Keep only what the hash server needs: lib/ + the hashserv bin scripts.
+RUN cd /src \
+ && rm -rf .git doc contrib lib/bb/tests lib/bblayers lib/toaster \
+ && find bin -maxdepth 1 -type f \
+        ! -name 'bitbake-hashserv' \
+        ! -name 'bitbake-hashclient' \
+        -delete
+
+# ---- Stage 2: runtime ------------------------------------------------------
+FROM python:${PYTHON_VERSION}-alpine
+RUN apk add --no-cache tini
+
+COPY --from=fetch /src /opt/bitbake
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENV PATH="/opt/bitbake/bin:${PATH}" \
+    PYTHONPATH="/opt/bitbake/lib" \
+    HASHSERVER_BIND=:8686 \
+    HASHSERVER_DB=/data/hashserv.db \
+    HASHSERVER_LOG_LEVEL=INFO
+
+WORKDIR /data
+VOLUME /data
+EXPOSE 8686
+# Runs as root so a bind-mounted /data ("podman run -v ./data:/data") is writable
+# regardless of host ownership. This is an internal build-cache service; if you need
+# non-root, run with `--user` + `--userns=keep-id` and pre-create a writable /data.
+
+ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]

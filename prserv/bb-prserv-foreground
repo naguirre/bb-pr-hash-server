@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Run the bitbake PR Server in the foreground (no daemon double-fork).
+
+`bitbake-prserv --start` daemonizes via prserv.serv.run_as_daemon(), which detaches
+from the terminal and is unsuitable as a container's main process. This launcher drives
+the same code path the daemon uses internally — PRServer(...).start_tcp_server(...) +
+serve_forever() — but stays in the foreground so it can be PID 1 under tini and receive
+signals / stream logs to stdout.
+
+All configuration is via environment variables (see README).
+"""
+import logging
+import os
+
+import prserv.serv
+
+host = os.environ.get("PRSERV_HOST", "0.0.0.0")
+port = int(os.environ.get("PRSERV_PORT", "8585"))
+dbfile = os.environ.get("PRSERV_FILE", "/data/prserv.sqlite3")
+upstream = os.environ.get("PRSERV_UPSTREAM") or None
+read_only = os.environ.get("PRSERV_READ_ONLY", "").lower() in ("1", "true", "yes")
+loglevel = os.environ.get("PRSERV_LOGLEVEL", "INFO").upper()
+
+logging.basicConfig(
+    level=getattr(logging, loglevel, logging.INFO),
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+
+server = prserv.serv.PRServer(dbfile, read_only=read_only, upstream=upstream)
+server.start_tcp_server(host, port)
+logging.info("bitbake PR Server listening on %s:%s (db=%s)", host, port, dbfile)
+server.serve_forever()

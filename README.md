@@ -1,0 +1,120 @@
+# bb-pr-hash-server
+
+Minimal container images for the three caching services that speed up a shared
+Yocto/bitbake build fleet:
+
+| Image         | Service                          | Port | Base            |
+|---------------|----------------------------------|------|-----------------|
+| `bb-prserv`   | bitbake PR Server                | 8585 | `python:alpine` |
+| `bb-hashserv` | bitbake Hash Equivalence Server  | 8686 | `python:alpine` |
+| `bb-sstate`   | static HTTP sstate mirror        | 8080 | `scratch`       |
+
+Each service is a separate image so you can scale, restart, and version them
+independently. The two bitbake images pin **bitbake `2.18`** — the version shipped
+with **Yocto 6.0 (wrynose)**, an LTS supported through April 2030. Override with the
+`BITBAKE_REF` build-arg to track a different release.
+
+Images are published to GHCR:
+
+```
+ghcr.io/<owner>/bb-prserv
+ghcr.io/<owner>/bb-hashserv
+ghcr.io/<owner>/bb-sstate
+```
+
+## Quick start
+
+```sh
+# PR Server — keeps PR (package revision) values stable across the fleet
+podman run -d --name bb-prserv -p 8585:8585 -v ./data/prserv:/data \
+    ghcr.io/<owner>/bb-prserv
+
+# Hash Equivalence Server — enables sstate reuse via hash equivalence
+podman run -d --name bb-hashserv -p 8686:8686 -v ./data/hashserv:/data \
+    ghcr.io/<owner>/bb-hashserv
+
+# sstate mirror — serves your SSTATE_DIR over HTTP (read-only)
+podman run -d --name bb-sstate -p 8080:8080 -v /path/to/sstate-cache:/data:ro \
+    ghcr.io/<owner>/bb-sstate
+```
+
+Or all three at once for local testing:
+
+```sh
+docker compose up --build
+```
+
+## Wire it into your Yocto build (`local.conf`)
+
+```python
+# PR Server
+PRSERV_HOST = "<host>:8585"
+
+# Hash Equivalence Server
+BB_HASHSERVE = "<host>:8686"
+BB_SIGNATURE_HANDLER = "OEEquivHash"
+
+# sstate mirror
+SSTATE_MIRRORS = "file://.* http://<host>:8080/PATH;downloadfilename=PATH"
+```
+
+## Configuration
+
+### `bb-prserv`
+
+| Env var           | Default                 | Description                          |
+|-------------------|-------------------------|--------------------------------------|
+| `PRSERV_HOST`     | `0.0.0.0`               | Bind address                         |
+| `PRSERV_PORT`     | `8585`                  | Bind port                            |
+| `PRSERV_FILE`     | `/data/prserv.sqlite3`  | Database file                        |
+| `PRSERV_LOGLEVEL` | `INFO`                  | Log level                            |
+| `PRSERV_UPSTREAM` | _(none)_                | Upstream PR service (`host:port`)    |
+| `PRSERV_READ_ONLY`| _(unset)_               | Set to `1`/`true` for read-only mode |
+
+The PR Server runs in the foreground via a small launcher (`bb-prserv-foreground`)
+instead of `bitbake-prserv --start`, which would daemonize (double-fork) and break the
+container's process lifecycle.
+
+> The bitbake images run as **root** so a bind-mounted `/data` is writable regardless of
+> host ownership. For non-root operation, run with `--user` + `--userns=keep-id` and a
+> pre-created writable `/data`.
+
+### `bb-hashserv`
+
+| Env var                  | Default              | Description                       |
+|--------------------------|----------------------|-----------------------------------|
+| `HASHSERVER_BIND`        | `:8686`              | Bind address (TCP `ADDRESS:PORT`) |
+| `HASHSERVER_DB`          | `/data/hashserv.db`  | Database file                     |
+| `HASHSERVER_LOG_LEVEL`   | `INFO`               | Log level                         |
+| `HASHSERVER_UPSTREAM`    | _(none)_             | Upstream hash server              |
+| `HASHSERVER_READ_ONLY`   | _(unset)_            | Disable client hash reports       |
+| `HASHSERVER_ADMIN_USER` / `HASHSERVER_ADMIN_PASSWORD` | _(none)_ | Admin credentials |
+
+Binds to a plain TCP port, so the `websockets` package is **not** required (it is only
+needed for `ws://` binds). Clients connect with `BB_HASHSERVE = "host:8686"`.
+
+### `bb-sstate`
+
+No configuration needed — it serves `/data` over HTTP on port 8080 with directory
+listing enabled, using a single static [`static-web-server`](https://static-web-server.net/)
+binary on a `scratch` base.
+
+**The cache is read-only over HTTP.** Populate it out-of-band: mount your build host's
+`SSTATE_DIR` at `/data` (read-only is fine), or rsync/NFS-sync artifacts into the volume.
+This container does not accept uploads.
+
+## Building locally
+
+```sh
+podman build -t bb-prserv   ./prserv
+podman build -t bb-hashserv ./hashserv
+podman build -t bb-sstate   ./sstate
+
+# Track a different Yocto release:
+podman build --build-arg BITBAKE_REF=scarthgap -t bb-prserv ./prserv
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Note that bitbake itself (cloned at build time into the
+two Python images) is licensed GPLv2 by the OpenEmbedded project.
