@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1
 #
-# bb-prserv — bitbake PR Server, served in the foreground for clean container lifecycle.
+# bb-prserv: bitbake PR Server, served in the foreground for clean container lifecycle.
 # Multi-stage: build tools (git) stay in stage 1; the runtime carries only a trimmed
 # bitbake tree on top of python:alpine.
 
-ARG BITBAKE_REF=2.18
+ARG BITBAKE_VERSION=2.18
 ARG PYTHON_VERSION=3.13
 
 # ---- Stage 1: fetch + trim bitbake -----------------------------------------
 FROM alpine:3.21 AS fetch
-ARG BITBAKE_REF
+ARG BITBAKE_VERSION
 RUN apk add --no-cache git
-RUN git clone --depth 1 --branch "${BITBAKE_REF}" \
+RUN git clone --depth 1 --branch "${BITBAKE_VERSION}" \
         https://github.com/openembedded/bitbake /src
 # Keep only what the PR Server needs: lib/ + the prserv-related bin scripts.
 RUN cd /src \

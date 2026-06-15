@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# bb-sstate — bare-minimal static HTTP server exposing an sstate-cache directory.
+# bb-sstate: bare-minimal static HTTP server exposing an sstate-cache directory.
 # No nginx. A single static (musl) binary on a `scratch` base: the smallest practical
 # image. Clients only GET/HEAD against the cache, so a read-only static server with
 # directory listing is all that is required.

@@ -1,0 +1,21 @@
+# Quadlet unit for the bitbake Hash Equivalence Server.
+# Install: copy to ~/.config/containers/systemd/ (rootless) or
+#          /etc/containers/systemd/ (rootful), then:
+#   systemctl --user daemon-reload && systemctl --user start bb-hashserv
+[Unit]
+Description=bitbake Hash Equivalence Server
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/naguirre/bb-hashserv:latest
+PublishPort=8686:8686
+Volume=bb-hashserv-data:/data:Z
+# Override defaults if needed, e.g.:
+# Environment=HASHSERVER_LOG_LEVEL=DEBUG
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

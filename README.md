@@ -1,7 +1,7 @@
 # bb-pr-hash-server
 
 Minimal container images for the three caching services that speed up a shared
-Yocto/bitbake build fleet:
+OE/bitbake build fleet:
 
 | Image         | Service                          | Port | Base            |
 |---------------|----------------------------------|------|-----------------|
@@ -10,39 +10,50 @@ Yocto/bitbake build fleet:
 | `bb-sstate`   | static HTTP sstate mirror        | 8080 | `scratch`       |
 
 Each service is a separate image so you can scale, restart, and version them
-independently. The two bitbake images pin **bitbake `2.18`** — the version shipped
+independently. The two bitbake images pin **bitbake `2.18`**, the version shipped
 with **Yocto 6.0 (wrynose)**, an LTS supported through April 2030. Override with the
-`BITBAKE_REF` build-arg to track a different release.
+`BITBAKE_VERSION` build-arg to track a different release.
 
 Images are published to GHCR:
 
 ```
-ghcr.io/<owner>/bb-prserv
-ghcr.io/<owner>/bb-hashserv
-ghcr.io/<owner>/bb-sstate
+ghcr.io/naguirre/bb-prserv
+ghcr.io/naguirre/bb-hashserv
+ghcr.io/naguirre/bb-sstate
 ```
 
 ## Quick start
 
 ```sh
-# PR Server — keeps PR (package revision) values stable across the fleet
+# PR Server: keeps PR (package revision) values stable across the fleet
 podman run -d --name bb-prserv -p 8585:8585 -v ./data/prserv:/data \
-    ghcr.io/<owner>/bb-prserv
+    ghcr.io/naguirre/bb-prserv
 
-# Hash Equivalence Server — enables sstate reuse via hash equivalence
+# Hash Equivalence Server: enables sstate reuse via hash equivalence
 podman run -d --name bb-hashserv -p 8686:8686 -v ./data/hashserv:/data \
-    ghcr.io/<owner>/bb-hashserv
+    ghcr.io/naguirre/bb-hashserv
 
-# sstate mirror — serves your SSTATE_DIR over HTTP (read-only)
+# sstate mirror: serves your SSTATE_DIR over HTTP (read-only)
 podman run -d --name bb-sstate -p 8080:8080 -v /path/to/sstate-cache:/data:ro \
-    ghcr.io/<owner>/bb-sstate
+    ghcr.io/naguirre/bb-sstate
 ```
 
-Or all three at once for local testing:
+## Run as systemd services (Quadlet)
+
+For a persistent deployment, use the [Quadlet](quadlet/) units in `quadlet/`. Copy
+them to the podman systemd generator directory and start them:
 
 ```sh
-docker compose up --build
+# rootless
+cp quadlet/*.container ~/.config/containers/systemd/
+systemctl --user daemon-reload
+systemctl --user start bb-prserv bb-hashserv bb-sstate
+
+# rootful: copy to /etc/containers/systemd/ and use `systemctl` (no --user)
 ```
+
+Edit `bb-sstate.container`'s `Volume=` to point at your build host's `SSTATE_DIR`
+before starting. `Restart=always` keeps the services up across reboots.
 
 ## Wire it into your Yocto build (`local.conf`)
 
@@ -95,7 +106,7 @@ needed for `ws://` binds). Clients connect with `BB_HASHSERVE = "host:8686"`.
 
 ### `bb-sstate`
 
-No configuration needed — it serves `/data` over HTTP on port 8080 with directory
+No configuration needed; it serves `/data` over HTTP on port 8080 with directory
 listing enabled, using a single static [`static-web-server`](https://static-web-server.net/)
 binary on a `scratch` base.
 
@@ -111,10 +122,10 @@ podman build -t bb-hashserv ./hashserv
 podman build -t bb-sstate   ./sstate
 
 # Track a different Yocto release:
-podman build --build-arg BITBAKE_REF=scarthgap -t bb-prserv ./prserv
+podman build --build-arg BITBAKE_VERSION=scarthgap -t bb-prserv ./prserv
 ```
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Note that bitbake itself (cloned at build time into the
+MIT, see [LICENSE](LICENSE). Note that bitbake itself (cloned at build time into the
 two Python images) is licensed GPLv2 by the OpenEmbedded project.

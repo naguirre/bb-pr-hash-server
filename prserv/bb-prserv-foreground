@@ -3,8 +3,8 @@
 
 `bitbake-prserv --start` daemonizes via prserv.serv.run_as_daemon(), which detaches
 from the terminal and is unsuitable as a container's main process. This launcher drives
-the same code path the daemon uses internally — PRServer(...).start_tcp_server(...) +
-serve_forever() — but stays in the foreground so it can be PID 1 under tini and receive
+the same code path the daemon uses internally (PRServer(...).start_tcp_server(...) +
+serve_forever()) but stays in the foreground so it can be PID 1 under tini and receive
 signals / stream logs to stdout.
 
 All configuration is via environment variables (see README).

@@ -1,0 +1,22 @@
+# Quadlet unit for the sstate HTTP mirror.
+# Install: copy to ~/.config/containers/systemd/ (rootless) or
+#          /etc/containers/systemd/ (rootful), then:
+#   systemctl --user daemon-reload && systemctl --user start bb-sstate
+#
+# Edit Volume= to point at your build host's SSTATE_DIR. The cache is served
+# read-only; populate it out-of-band (the build host writes to it, or rsync/NFS).
+[Unit]
+Description=bitbake sstate HTTP mirror
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+Image=ghcr.io/naguirre/bb-sstate:latest
+PublishPort=8080:8080
+Volume=/path/to/sstate-cache:/data:ro,Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

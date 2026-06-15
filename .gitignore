@@ -10,3 +10,6 @@ sstate/data/
 # OS / editor
 .DS_Store
 *.swp
+
+# Local Claude Code settings
+.claude/
