@@ -1,20 +1,10 @@
-# syntax=docker/dockerfile:1
-#
 # bb-sstate: bare-minimal static HTTP server exposing an sstate-cache directory.
-# No nginx. A single static (musl) binary on a `scratch` base: the smallest practical
-# image. Clients only GET/HEAD against the cache, so a read-only static server with
-# directory listing is all that is required.
-#
-# Populate the cache out-of-band: mount your build host's SSTATE_DIR at /data
-# (read-only is fine), or rsync into the volume. This container does NOT accept uploads.
 
 ARG SWS_VERSION=2.43.0
 
-# ---- Stage 1: fetch + verify the static binary -----------------------------
 FROM alpine:3.21 AS fetch
 ARG SWS_VERSION
 ARG TARGETARCH=amd64
-# Map Docker arch to the release's target triple (amd64 only for now per CI).
 RUN apk add --no-cache curl tar \
  && case "${TARGETARCH}" in \
         amd64) triple="x86_64-unknown-linux-musl" ;; \
@@ -27,13 +17,14 @@ RUN apk add --no-cache curl tar \
  && find /tmp -name static-web-server -type f -exec cp {} /sws \; \
  && chmod +x /sws
 
-# ---- Stage 2: scratch runtime ----------------------------------------------
 FROM scratch
 COPY --from=fetch /sws /sws
+
+ENV SERVER_HOST=0.0.0.0 \
+    SERVER_PORT=8080 \
+    SERVER_ROOT=/data \
+    SERVER_DIRECTORY_LISTING=true
+
 EXPOSE 8080
-# --directory-listing serves an autoindex so SSTATE_MIRRORS can resolve PATH.
-ENTRYPOINT ["/sws", \
-    "--host", "0.0.0.0", \
-    "--port", "8080", \
-    "--root", "/data", \
-    "--directory-listing", "true"]
+
+ENTRYPOINT ["/sws"]

@@ -107,9 +107,16 @@ needed for `ws://` binds). Clients connect with `BB_HASHSERVE = "host:8686"`.
 
 ### `bb-sstate`
 
-No configuration needed; it serves `/data` over HTTP on port 8080 with directory
-listing enabled, using a single static [`static-web-server`](https://static-web-server.net/)
-binary on a `scratch` base.
+Serves `/data` over HTTP on port 8080 with directory listing enabled, using a single
+static [`static-web-server`](https://static-web-server.net/) binary on a `scratch` base.
+The defaults work out of the box; override via these `static-web-server` env vars:
+
+| Env var                    | Default     | Description                          |
+|----------------------------|-------------|--------------------------------------|
+| `SERVER_HOST`              | `0.0.0.0`   | Bind address                         |
+| `SERVER_PORT`              | `8080`      | Bind port                            |
+| `SERVER_ROOT`              | `/data`     | Directory served                     |
+| `SERVER_DIRECTORY_LISTING` | `true`      | Enable directory listing             |
 
 **The cache is read-only over HTTP.** Populate it out-of-band: mount your build host's
 `SSTATE_DIR` at `/data` (read-only is fine), or rsync/NFS-sync artifacts into the volume.
