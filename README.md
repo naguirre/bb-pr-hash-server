@@ -132,5 +132,5 @@ license; see [LICENSE](LICENSE).
 The `bb-prserv` and `bb-hashserv` images bundle **bitbake**, which is cloned from the
 OpenEmbedded project at build time and is **not** covered by the MIT license above.
 bitbake is licensed under **GPL-2.0-only**. Its license files are included in the
-images under `/opt/bitbake`: the top-level [`/opt/bitbake/LICENSE`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE)
-and the full text in [`/opt/bitbake/LICENSE.GPL-2.0-only`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE.GPL-2.0-only).
+images under `/opt/bitbake`: the top-level [`LICENSE`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE)
+and the full text in [`LICENSE.GPL-2.0-only`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE.GPL-2.0-only).
