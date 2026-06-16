@@ -11,9 +11,15 @@ RUN apk add --no-cache curl tar \
         arm64) triple="aarch64-unknown-linux-musl" ;; \
         *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
- && url="https://github.com/static-web-server/static-web-server/releases/download/v${SWS_VERSION}/static-web-server-v${SWS_VERSION}-${triple}.tar.gz" \
- && curl -fsSL "$url" -o /tmp/sws.tar.gz \
- && tar -xzf /tmp/sws.tar.gz -C /tmp \
+ && base="https://github.com/static-web-server/static-web-server/releases/download/v${SWS_VERSION}" \
+ && tarball="static-web-server-v${SWS_VERSION}-${triple}.tar.gz" \
+ && cd /tmp \
+ && curl -fsSL "${base}/${tarball}" -o "${tarball}" \
+ && curl -fsSL "${base}/static-web-server-v${SWS_VERSION}-SHA256SUM" -o SHA256SUM \
+ && expected="$(grep " ${tarball}\$" SHA256SUM)" \
+ && [ -n "${expected}" ] || { echo "no checksum for ${tarball}" >&2; exit 1; } \
+ && echo "${expected}" | sha256sum -c - \
+ && tar -xzf "${tarball}" \
  && find /tmp -name static-web-server -type f -exec cp {} /sws \; \
  && chmod +x /sws
 
