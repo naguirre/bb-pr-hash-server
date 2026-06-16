@@ -22,7 +22,7 @@ COPY --from=fetch /sws /sws
 
 ENV SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8080 \
-    SERVER_ROOT=/data \
+    SERVER_ROOT=/sstate-cache \
     SERVER_DIRECTORY_LISTING=true
 
 EXPOSE 8080

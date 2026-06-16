@@ -32,7 +32,7 @@ podman run -d --init --name bb-hashserv -p 8686:8686 -v ./data/hashserv:/data \
     ghcr.io/naguirre/bb-hashserv
 
 # sstate mirror: serves your SSTATE_DIR over HTTP (read-only)
-podman run -d --name bb-sstate -p 8080:8080 -v /path/to/sstate-cache:/data:ro \
+podman run -d --name bb-sstate -p 8080:8080 -v /path/to/sstate-cache:/sstate-cache:ro \
     ghcr.io/naguirre/bb-sstate
 ```
 
@@ -97,20 +97,20 @@ transport with `HASHSERVER_BIND=ws://:8686` (clients then use `BB_HASHSERVE = "w
 
 ### `bb-sstate`
 
-Serves `/data` over HTTP on port 8080 with directory listing enabled, using a single
-static [`static-web-server`](https://static-web-server.net/) binary on a `scratch` base.
-The defaults work out of the box; override via these `static-web-server` env vars:
+Serves `/sstate-cache` over HTTP on port 8080 with directory listing enabled, using a
+single static [`static-web-server`](https://static-web-server.net/) binary on a `scratch`
+base. The defaults work out of the box; override via these `static-web-server` env vars:
 
-| Env var                    | Default     | Description                          |
-|----------------------------|-------------|--------------------------------------|
-| `SERVER_HOST`              | `0.0.0.0`   | Bind address                         |
-| `SERVER_PORT`              | `8080`      | Bind port                            |
-| `SERVER_ROOT`              | `/data`     | Directory served                     |
-| `SERVER_DIRECTORY_LISTING` | `true`      | Enable directory listing             |
+| Env var                    | Default          | Description                     |
+|----------------------------|------------------|---------------------------------|
+| `SERVER_HOST`              | `0.0.0.0`        | Bind address                    |
+| `SERVER_PORT`              | `8080`           | Bind port                       |
+| `SERVER_ROOT`              | `/sstate-cache`  | Directory served                |
+| `SERVER_DIRECTORY_LISTING` | `true`           | Enable directory listing        |
 
 **The cache is read-only over HTTP.** Populate it out-of-band: mount your build host's
-`SSTATE_DIR` at `/data` (read-only is fine), or rsync/NFS-sync artifacts into the volume.
-This container does not accept uploads.
+`SSTATE_DIR` at `/sstate-cache` (read-only is fine), or rsync/NFS-sync artifacts into the
+volume. This container does not accept uploads.
 
 ## Building locally
 

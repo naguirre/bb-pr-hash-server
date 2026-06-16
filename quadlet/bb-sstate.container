@@ -7,10 +7,10 @@ Wants=network-online.target
 [Container]
 Image=ghcr.io/naguirre/bb-sstate:latest
 PublishPort=8080:8080
-Volume=/path/to/sstate-cache:/data:ro,Z
+Volume=/path/to/sstate-cache:/sstate-cache:ro,Z
 # Environment=SERVER_HOST=0.0.0.0
 # Environment=SERVER_PORT=8080
-# Environment=SERVER_ROOT=/data
+# Environment=SERVER_ROOT=/sstate-cache
 # Environment=SERVER_DIRECTORY_LISTING=true
 
 [Service]
