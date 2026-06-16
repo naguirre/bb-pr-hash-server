@@ -9,8 +9,12 @@ Image=ghcr.io/naguirre/bb-prserv:latest
 Init=true
 PublishPort=8585:8585
 Volume=bb-prserv-data:/data:Z
-# Override defaults if needed, e.g.:
-# Environment=PRSERV_LOGLEVEL=DEBUG
+# Environment=PRSERV_FILE=/data/prserv.sqlite3
+# Environment=PRSERV_LOGLEVEL=INFO
+# Environment=PRSERV_HOST=0.0.0.0
+# Environment=PRSERV_PORT=8585
+# Environment=PRSERV_READ_ONLY=
+# Environment=PRSERV_UPSTREAM=
 
 [Service]
 Restart=always

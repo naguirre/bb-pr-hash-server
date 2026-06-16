@@ -9,8 +9,11 @@ Image=ghcr.io/naguirre/bb-hashserv:latest
 Init=true
 PublishPort=8686:8686
 Volume=bb-hashserv-data:/data:Z
-# Override defaults if needed, e.g.:
-# Environment=HASHSERVER_LOG_LEVEL=DEBUG
+# Environment=HASHSERVER_BIND=:8686
+# Environment=HASHSERVER_DB=/data/hashserv.db
+# Environment=HASHSERVER_LOG_LEVEL=INFO
+# Environment=HASHSERVER_UPSTREAM=
+# Environment=HASHSERVER_READ_ONLY=
 
 [Service]
 Restart=always
