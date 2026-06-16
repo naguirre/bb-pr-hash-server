@@ -125,5 +125,12 @@ podman build --build-arg BITBAKE_VERSION=scarthgap -t bb-prserv ./prserv
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Note that bitbake itself (cloned at build time into the
-two Python images) is licensed GPLv2 by the OpenEmbedded project.
+The contents of this repository — the Containerfiles, the `bb-prserv-foreground`
+launcher, the Quadlet units, and the documentation — are licensed under the **MIT**
+license; see [LICENSE](LICENSE).
+
+The `bb-prserv` and `bb-hashserv` images bundle **bitbake**, which is cloned from the
+OpenEmbedded project at build time and is **not** covered by the MIT license above.
+bitbake is licensed under **GPL-2.0-only**. Its license files are included in the
+images under `/opt/bitbake`: the top-level [`/opt/bitbake/LICENSE`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE)
+and the full text in [`/opt/bitbake/LICENSE.GPL-2.0-only`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE.GPL-2.0-only).
