@@ -9,6 +9,8 @@ Wants=network-online.target
 
 [Container]
 Image=ghcr.io/naguirre/bb-hashserv:latest
+# Inject a tini-like init for zombie reaping + clean SIGTERM (not baked into the image).
+Init=true
 PublishPort=8686:8686
 Volume=bb-hashserv-data:/data:Z
 # Override defaults if needed, e.g.:

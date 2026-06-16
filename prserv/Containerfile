@@ -23,12 +23,10 @@ RUN cd /src \
 
 # ---- Stage 2: runtime ------------------------------------------------------
 FROM python:${PYTHON_VERSION}-alpine
-RUN apk add --no-cache tini
 
 COPY --from=fetch /src /opt/bitbake
 COPY bb-prserv-foreground /opt/bitbake/bin/bb-prserv-foreground
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /opt/bitbake/bin/bb-prserv-foreground /entrypoint.sh
+RUN chmod +x /opt/bitbake/bin/bb-prserv-foreground
 
 ENV PATH="/opt/bitbake/bin:${PATH}" \
     PYTHONPATH="/opt/bitbake/lib" \
@@ -44,4 +42,4 @@ EXPOSE 8585
 # regardless of host ownership. This is an internal build-cache service; if you need
 # non-root, run with `--user` + `--userns=keep-id` and pre-create a writable /data.
 
-ENTRYPOINT ["/sbin/tini", "--", "/entrypoint.sh"]
+ENTRYPOINT ["bb-prserv-foreground"]

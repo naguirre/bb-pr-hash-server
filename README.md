@@ -26,11 +26,12 @@ ghcr.io/naguirre/bb-sstate
 
 ```sh
 # PR Server: keeps PR (package revision) values stable across the fleet
-podman run -d --name bb-prserv -p 8585:8585 -v ./data/prserv:/data \
+# (--init injects an init process for zombie reaping + clean shutdown)
+podman run -d --init --name bb-prserv -p 8585:8585 -v ./data/prserv:/data \
     ghcr.io/naguirre/bb-prserv
 
 # Hash Equivalence Server: enables sstate reuse via hash equivalence
-podman run -d --name bb-hashserv -p 8686:8686 -v ./data/hashserv:/data \
+podman run -d --init --name bb-hashserv -p 8686:8686 -v ./data/hashserv:/data \
     ghcr.io/naguirre/bb-hashserv
 
 # sstate mirror: serves your SSTATE_DIR over HTTP (read-only)

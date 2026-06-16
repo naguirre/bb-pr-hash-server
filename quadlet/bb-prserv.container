@@ -9,6 +9,7 @@ Wants=network-online.target
 
 [Container]
 Image=ghcr.io/naguirre/bb-prserv:latest
+Init=true
 PublishPort=8585:8585
 Volume=bb-prserv-data:/data:Z
 # Override defaults if needed, e.g.:
