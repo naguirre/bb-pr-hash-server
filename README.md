@@ -1,7 +1,7 @@
 # bb-pr-hash-server
 
 Minimal container images for the three caching services that speed up a shared
-OE/bitbake build fleet:
+OE/bitbake build:
 
 | Image         | Service                          | Port | Base            |
 |---------------|----------------------------------|------|-----------------|
@@ -9,10 +9,8 @@ OE/bitbake build fleet:
 | `bb-hashserv` | bitbake Hash Equivalence Server  | 8686 | `python:alpine` |
 | `bb-sstate`   | static HTTP sstate mirror        | 8080 | `scratch`       |
 
-Each service is a separate image so you can scale, restart, and version them
-independently. The two bitbake images pin **bitbake `2.18`**, the version shipped
-with **Yocto 6.0 (wrynose)**, an LTS supported through April 2030. Override with the
-`BITBAKE_VERSION` build-arg to track a different release.
+Each service is a separate image/ The two bitbake images pin **bitbake `2.18`**, the version shipped
+with **Yocto 6.0 (wrynose)**. Override with the `BITBAKE_VERSION` build-arg to track a different release.
 
 Images are published to GHCR:
 
@@ -25,8 +23,7 @@ ghcr.io/naguirre/bb-sstate
 ## Quick start
 
 ```sh
-# PR Server: keeps PR (package revision) values stable across the fleet
-# (--init injects an init process for zombie reaping + clean shutdown)
+# PR Server: keeps PR (package revision) values stable.
 podman run -d --init --name bb-prserv -p 8585:8585 -v ./data/prserv:/data \
     ghcr.io/naguirre/bb-prserv
 
@@ -50,7 +47,6 @@ cp quadlet/*.container ~/.config/containers/systemd/
 systemctl --user daemon-reload
 systemctl --user start bb-prserv bb-hashserv bb-sstate
 
-# rootful: copy to /etc/containers/systemd/ and use `systemctl` (no --user)
 ```
 
 Edit `bb-sstate.container`'s `Volume=` to point at your build host's `SSTATE_DIR`
@@ -83,13 +79,6 @@ SSTATE_MIRRORS = "file://.* http://<host>:8080/PATH;downloadfilename=PATH"
 | `PRSERV_READ_ONLY`| _(unset)_               | Set to `1`/`true` for read-only mode |
 | `PRSERV_UPSTREAM` | _(none)_                | Upstream PR service (`host:port`)    |
 
-The PR Server runs in the foreground via a small launcher (`bb-prserv-foreground`)
-instead of `bitbake-prserv --start`, which would daemonize (double-fork) and break the
-container's process lifecycle.
-
-> The bitbake images run as **root** so a bind-mounted `/data` is writable regardless of
-> host ownership. For non-root operation, run with `--user` + `--userns=keep-id` and a
-> pre-created writable `/data`.
 
 ### `bb-hashserv`
 
@@ -102,8 +91,9 @@ container's process lifecycle.
 | `HASHSERVER_READ_ONLY`   | _(unset)_            | Disable client hash reports       |
 | `HASHSERVER_ADMIN_USER` / `HASHSERVER_ADMIN_PASSWORD` | _(none)_ | Admin credentials |
 
-Binds to a plain TCP port, so the `websockets` package is **not** required (it is only
-needed for `ws://` binds). Clients connect with `BB_HASHSERVE = "host:8686"`.
+Defaults to a plain TCP bind (`:8686`); clients connect with `BB_HASHSERVE = "host:8686"`.
+The image also bundles the `websockets` package, so you can switch to the WebSocket
+transport with `HASHSERVER_BIND=ws://:8686` (clients then use `BB_HASHSERVE = "ws://host:8686"`).
 
 ### `bb-sstate`
 

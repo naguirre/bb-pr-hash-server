@@ -2,6 +2,7 @@
 
 ARG BITBAKE_VERSION=2.18
 ARG PYTHON_VERSION=3.13
+ARG WEBSOCKETS_VERSION=15.0.1
 
 FROM alpine:3.21 AS fetcher
 ARG BITBAKE_VERSION
@@ -17,6 +18,10 @@ RUN cd /src \
         -delete
 
 FROM python:${PYTHON_VERSION}-alpine
+
+# bitbake 2.18 uses the websockets.legacy API, which is # deprecated, so pin it to avoid breakage in the future.
+ARG WEBSOCKETS_VERSION
+RUN pip install --no-cache-dir "websockets==${WEBSOCKETS_VERSION}"
 
 COPY --from=fetcher /src /opt/bitbake
 
