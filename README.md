@@ -1,6 +1,6 @@
 # bb-pr-hash-server
 
-Minimal container images for the three caching services that speed up a shared
+"Minimal" container images for the three caching services that speed up a shared
 OE/bitbake build:
 
 | Image         | Service                          | Port | Base            |
@@ -9,8 +9,9 @@ OE/bitbake build:
 | `bb-hashserv` | bitbake Hash Equivalence Server  | 8686 | `python:alpine` |
 | `bb-sstate`   | static HTTP sstate mirror        | 8080 | `scratch`       |
 
-Each service is a separate image/ The two bitbake images pin **bitbake `2.18`**, the version shipped
-with **Yocto 6.0 (wrynose)**. Override with the `BITBAKE_VERSION` build-arg to track a different release.
+Each service is a separate image. The two bitbake images pin **bitbake `2.18`**,
+the version shipped with **Yocto 6.0 (wrynose)**. Override with the
+`BITBAKE_VERSION` build-arg to track a different release.
 
 Images are published to GHCR:
 
@@ -38,8 +39,9 @@ podman run -d --name bb-sstate -p 8080:8080 -v /path/to/sstate-cache:/sstate-cac
 
 ## Run as systemd services (Quadlet)
 
-For a persistent deployment, use the [Quadlet](quadlet/) units in `quadlet/`. Copy
-them to the podman systemd generator directory and start them:
+Quadlet files are provided as exampme, they are located in the
+[Quadlet](quadlet/) directory. Copy them to the podman systemd generator
+directory and start them:
 
 ```sh
 # rootless
@@ -49,10 +51,14 @@ systemctl --user start bb-prserv bb-hashserv bb-sstate
 
 ```
 
-Edit `bb-sstate.container`'s `Volume=` to point at your build host's `SSTATE_DIR`
-before starting. `Restart=always` keeps the services up across reboots.
+Edit `bb-sstate.container`'s `Volume=` to point at your build host's
+`SSTATE_DIR` before starting. `Restart=always` keeps the services up across
+reboots.
 
-## Wire it into your Yocto build (`local.conf`)
+
+## How to configure Yocto to use it
+
+Add it into your Yocto build (`local.conf`)
 
 ```python
 # PR Server
@@ -91,15 +97,17 @@ SSTATE_MIRRORS = "file://.* http://<host>:8080/PATH;downloadfilename=PATH"
 | `HASHSERVER_READ_ONLY`   | _(unset)_            | Disable client hash reports       |
 | `HASHSERVER_ADMIN_USER` / `HASHSERVER_ADMIN_PASSWORD` | _(none)_ | Admin credentials |
 
-Defaults to a plain TCP bind (`:8686`); clients connect with `BB_HASHSERVE = "host:8686"`.
-The image also bundles the `websockets` package, so you can switch to the WebSocket
-transport with `HASHSERVER_BIND=ws://:8686` (clients then use `BB_HASHSERVE = "ws://host:8686"`).
+Defaults to a plain TCP bind (`:8686`); clients connect with `BB_HASHSERVE =
+"host:8686"`. The image also bundles the `websockets` package, so you can switch
+to the WebSocket transport with `HASHSERVER_BIND=ws://:8686` (clients then use
+`BB_HASHSERVE = "ws://host:8686"`).
 
 ### `bb-sstate`
 
-Serves `/sstate-cache` over HTTP on port 8080 with directory listing enabled, using a
-single static [`static-web-server`](https://static-web-server.net/) binary on a `scratch`
-base. The defaults work out of the box; override via these `static-web-server` env vars:
+Serves `/sstate-cache` over HTTP on port 8080 with directory listing enabled,
+using a single static [`static-web-server`](https://static-web-server.net/)
+binary on a `scratch` base. The defaults work out of the box; override via these
+`static-web-server` env vars:
 
 | Env var                    | Default          | Description                     |
 |----------------------------|------------------|---------------------------------|
@@ -108,9 +116,9 @@ base. The defaults work out of the box; override via these `static-web-server` e
 | `SERVER_ROOT`              | `/sstate-cache`  | Directory served                |
 | `SERVER_DIRECTORY_LISTING` | `true`           | Enable directory listing        |
 
-**The cache is read-only over HTTP.** Populate it out-of-band: mount your build host's
-`SSTATE_DIR` at `/sstate-cache` (read-only is fine), or rsync/NFS-sync artifacts into the
-volume. This container does not accept uploads.
+**The cache is read-only over HTTP.** Populate it out-of-band: mount your build
+host's `SSTATE_DIR` at `/sstate-cache` (read-only is fine), or rsync/NFS-sync
+artifacts into the volume. This container does not accept uploads.
 
 ## Building locally
 
@@ -126,11 +134,13 @@ podman build --build-arg BITBAKE_VERSION=scarthgap -t bb-prserv ./prserv
 ## License
 
 The contents of this repository — the Containerfiles, the `bb-prserv-foreground`
-launcher, the Quadlet units, and the documentation — are licensed under the **MIT**
-license; see [LICENSE](LICENSE).
+launcher, the Quadlet units, and the documentation — are licensed under the
+**MIT** license; see [LICENSE](LICENSE).
 
-The `bb-prserv` and `bb-hashserv` images bundle **bitbake**, which is cloned from the
-OpenEmbedded project at build time and is **not** covered by the MIT license above.
-bitbake is licensed under **GPL-2.0-only**. Its license files are included in the
-images under `/opt/bitbake`: the top-level [`LICENSE`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE)
-and the full text in [`LICENSE.GPL-2.0-only`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE.GPL-2.0-only).
+The `bb-prserv` and `bb-hashserv` images bundle **bitbake**, which is cloned
+from the OpenEmbedded project at build time and is **not** covered by the MIT
+license above. bitbake is licensed under **GPL-2.0-only**. Its license files are
+included in the images under `/opt/bitbake`: the top-level
+[`LICENSE`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE) and the
+full text in
+[`LICENSE.GPL-2.0-only`](https://github.com/openembedded/bitbake/blob/2.18/LICENSE.GPL-2.0-only).
