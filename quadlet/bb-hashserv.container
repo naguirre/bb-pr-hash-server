@@ -1,7 +1,4 @@
 # Quadlet unit for the bitbake Hash Equivalence Server.
-# Install: copy to ~/.config/containers/systemd/ (rootless) or
-#          /etc/containers/systemd/ (rootful), then:
-#   systemctl --user daemon-reload && systemctl --user start bb-hashserv
 [Unit]
 Description=bitbake Hash Equivalence Server
 After=network-online.target
@@ -9,7 +6,6 @@ Wants=network-online.target
 
 [Container]
 Image=ghcr.io/naguirre/bb-hashserv:latest
-# Inject a tini-like init for zombie reaping + clean SIGTERM (not baked into the image).
 Init=true
 PublishPort=8686:8686
 Volume=bb-hashserv-data:/data:Z

@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # bb-hashserv bitbake Hash Equivalence Server.
 
 ARG BITBAKE_VERSION=2.18

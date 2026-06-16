@@ -1,7 +1,4 @@
 # Quadlet unit for the bitbake PR Server.
-# Install: copy to ~/.config/containers/systemd/ (rootless) or
-#          /etc/containers/systemd/ (rootful), then:
-#   systemctl --user daemon-reload && systemctl --user start bb-prserv
 [Unit]
 Description=bitbake PR Server
 After=network-online.target

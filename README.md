@@ -76,12 +76,12 @@ SSTATE_MIRRORS = "file://.* http://<host>:8080/PATH;downloadfilename=PATH"
 
 | Env var           | Default                 | Description                          |
 |-------------------|-------------------------|--------------------------------------|
-| `PRSERV_HOST`     | `0.0.0.0`               | Bind address                         |
-| `PRSERV_PORT`     | `8585`                  | Bind port                            |
 | `PRSERV_FILE`     | `/data/prserv.sqlite3`  | Database file                        |
 | `PRSERV_LOGLEVEL` | `INFO`                  | Log level                            |
-| `PRSERV_UPSTREAM` | _(none)_                | Upstream PR service (`host:port`)    |
+| `PRSERV_HOST`     | `0.0.0.0`               | Bind address                         |
+| `PRSERV_PORT`     | `8585`                  | Bind port                            |
 | `PRSERV_READ_ONLY`| _(unset)_               | Set to `1`/`true` for read-only mode |
+| `PRSERV_UPSTREAM` | _(none)_                | Upstream PR service (`host:port`)    |
 
 The PR Server runs in the foreground via a small launcher (`bb-prserv-foreground`)
 instead of `bitbake-prserv --start`, which would daemonize (double-fork) and break the

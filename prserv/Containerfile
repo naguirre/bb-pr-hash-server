@@ -1,13 +1,8 @@
-# syntax=docker/dockerfile:1
-#
-# bb-prserv: bitbake PR Server, served in the foreground for clean container lifecycle.
-# Multi-stage: build tools (git) stay in stage 1; the runtime carries only a trimmed
-# bitbake tree on top of python:alpine.
+# bb-prserv: bitbake PR Server
 
 ARG BITBAKE_VERSION=2.18
 ARG PYTHON_VERSION=3.13
 
-# ---- Stage 1: fetch + trim bitbake -----------------------------------------
 FROM alpine:3.21 AS fetch
 ARG BITBAKE_VERSION
 RUN apk add --no-cache git
@@ -21,7 +16,6 @@ RUN cd /src \
         ! -name 'bitbake-prserv-tool' \
         -delete
 
-# ---- Stage 2: runtime ------------------------------------------------------
 FROM python:${PYTHON_VERSION}-alpine
 
 COPY --from=fetch /src /opt/bitbake
@@ -38,8 +32,5 @@ ENV PATH="/opt/bitbake/bin:${PATH}" \
 WORKDIR /data
 VOLUME /data
 EXPOSE 8585
-# Runs as root so a bind-mounted /data ("podman run -v ./data:/data") is writable
-# regardless of host ownership. This is an internal build-cache service; if you need
-# non-root, run with `--user` + `--userns=keep-id` and pre-create a writable /data.
 
 ENTRYPOINT ["bb-prserv-foreground"]
